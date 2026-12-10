@@ -1,0 +1,146 @@
+{
+  "info": {
+    "name": "Muzifi Payment Gateway API",
+    "_postman_id": "8e8a4b7d-2f44-4a3f-b5f1-muzifi-poc-01",
+    "description": "Postman collection for testing Muzifi FastAPI + PostgreSQL + Razorpay Sandbox POC.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "orderId", "value": "" },
+    { "key": "razorpayOrderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "2. List Products",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "3. Create Order (Valid)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.order_id) pm.collectionVariables.set('orderId', json.order_id);",
+              "if (json.razorpay_order_id) pm.collectionVariables.set('razorpayOrderId', json.razorpay_order_id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_id\": \"prod_muzifi_pro\",\n  \"customer_name\": \"Vaibhav Jagtap\",\n  \"customer_email\": \"vaibhav@example.com\",\n  \"customer_phone\": \"9876543210\",\n  \"expected_amount_paise\": 49900\n}"
+        },
+        "url": "{{baseUrl}}/api/payments/create-order"
+      }
+    },
+    {
+      "name": "4. Create Order (Tampered Amount -> 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_id\": \"prod_muzifi_pro\",\n  \"customer_name\": \"Vaibhav Jagtap\",\n  \"customer_email\": \"vaibhav@example.com\",\n  \"customer_phone\": \"9876543210\",\n  \"expected_amount_paise\": 100\n}"
+        },
+        "url": "{{baseUrl}}/api/payments/create-order"
+      }
+    },
+    {
+      "name": "5. Verify Payment (Invalid Signature -> 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"razorpay_order_id\": \"{{razorpayOrderId}}\",\n  \"razorpay_payment_id\": \"pay_fake_12345\",\n  \"razorpay_signature\": \"invalid_hmac_signature\"\n}"
+        },
+        "url": "{{baseUrl}}/api/payments/verify"
+      }
+    },
+    {
+      "name": "6. Get Order Status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/{{orderId}}/status"
+      }
+    },
+    {
+      "name": "7. Unknown Transaction (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/00000000-0000-0000-0000-000000000000/status"
+      }
+    },
+    {
+      "name": "8. Retry Payment",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payments/{{orderId}}/retry"
+      }
+    },
+    {
+      "name": "9. Cancel Order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Cancelled in Postman test\"\n}"
+        },
+        "url": "{{baseUrl}}/api/payments/{{orderId}}/cancel"
+      }
+    },
+    {
+      "name": "10. Payment History",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/payments/history"
+      }
+    },
+    {
+      "name": "11. Request Sandbox Refund",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/api/payments/{{orderId}}/refund"
+      }
+    },
+    {
+      "name": "12. Razorpay Webhook (Set X-Razorpay-Signature & Event-Id)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Razorpay-Signature", "value": "REPLACE_WITH_HMAC_SHA256_OF_EXACT_RAW_BODY" },
+          { "key": "X-Razorpay-Event-Id", "value": "evt_postman_001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_postman_001\",\"order_id\":\"{{razorpayOrderId}}\",\"amount\":49900,\"currency\":\"INR\",\"status\":\"captured\"}}}}"
+        },
+        "url": "{{baseUrl}}/api/webhooks/razorpay"
+      }
+    }
+  ]
+}
