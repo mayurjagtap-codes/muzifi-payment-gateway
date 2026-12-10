@@ -1,0 +1,47 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Logs & temporary DB files
+*.log
+*.sqlite3
+*.db
+
+# Flutter / Dart / Android / IDE
+frontend/flutter_app/.dart_tool/
+frontend/flutter_app/.flutter-plugins
+frontend/flutter_app/.flutter-plugins-dependencies
+frontend/flutter_app/.packages
+frontend/flutter_app/build/
+frontend/flutter_app/android/.gradle/
+frontend/flutter_app/android/.kotlin/
+frontend/flutter_app/android/.cxx/
+frontend/flutter_app/android/captures/
+frontend/flutter_app/android/local.properties
+frontend/flutter_app/android/app/debug/
+frontend/flutter_app/android/app/profile/
+frontend/flutter_app/android/app/release/
+frontend/flutter_app/ios/Pods/
+**/*.iml
+
+# IDE & OS
+**/.idea/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
